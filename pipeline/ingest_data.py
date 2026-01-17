@@ -1,11 +1,9 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-from sys import prefix
 from sqlalchemy import create_engine
 import pandas as pd
-from tqdm import tqdm
+import click
 
+# CSV dosyasındaki kolonların tiplerini belirliyor.
+# Bu sayede Pandas dosyayı okurken doğru veri tiplerini kullanıyor.
 dtype = {
     "VendorID": "Int64",
     "passenger_count": "Int64",
@@ -24,31 +22,27 @@ dtype = {
     "total_amount": "float64",
     "congestion_surcharge": "float64"
 }
-
 parse_dates = [
     "tpep_pickup_datetime",
     "tpep_dropoff_datetime"
 ]
 
-def run():
-    pg_user="root"
-    pg_pass="root"
-    pg_host="localhost"
-    pg_port="5432"
-    pg_db="ny_taxi"
-
-    year=2021
-    month=1
-
-    chunk_size = 100000
-    target_table = "yellow_taxi_data"
+@click.command()
+@click.option('--user', default='root', help='PostgreSQL user')
+@click.option('--passw', default='root', help='PostgreSQL password')
+@click.option('--host', default='localhost', help='PostgreSQL host')
+@click.option('--port', default='5432', help='PostgreSQL port')
+@click.option('--db', default='ny_taxi', help='PostgreSQL database name')
+@click.option('--target_table', default='yellow_taxi_data', help='Target table name')
+@click.option('--year', default=2021, type=int, help='Year of data')
+@click.option('--month', default=1, type=int, help='Month of data')
+@click.option('--chunk_size', default=100000, type=int, help='Chunk size for reading CSV')
+def run(user, passw, host, port, db, target_table, year, month, chunk_size):
+    """Ingest NYC taxi data into PostgreSQL database."""
 
     prefix = 'https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow/'
     file_name = f'yellow_tripdata_{year}-{month:02d}.csv.gz'
     url = prefix + file_name
-    #SQLAlchemy, Python kodunu alır, SQL sorgusuna çevirir ve veritabanına gönderir.
-    #Cevabı alıp tekrar Python nesnesine çevirir. Pandas (df.to_sql) arka planda bu kütüphaneyi kullanır.
-    engine = create_engine('postgresql://{}:{}@{}:{}/{}'.format(pg_user, pg_pass, pg_host, pg_port, pg_db))
     df_iter = pd.read_csv(
         url,
         dtype=dtype,
@@ -56,6 +50,9 @@ def run():
         iterator=True,
         chunksize=chunk_size
     )
+
+    #SQLAlchemy, Python kodunu alır, SQL sorgusuna çevirir ve veritabanına gönderir. Burada create_engine ile bağlantı oluşturuluyor.
+    engine = create_engine('postgresql://{}:{}@{}:{}/{}'.format(user, passw, host, port, db))
 
     first = True
     for df_chunk in df_iter:
