@@ -37,6 +37,8 @@ parse_dates = [
 @click.option('--year', default=2021, type=int, help='Year of data')
 @click.option('--month', default=1, type=int, help='Month of data')
 @click.option('--chunk_size', default=100000, type=int, help='Chunk size for reading CSV')
+
+
 def run(user, passw, host, port, db, target_table, year, month, chunk_size):
     """Ingest NYC taxi data into PostgreSQL database."""
 
